@@ -21,25 +21,18 @@ import { handleStripeWebhook } from "./controllers/stripeController.js";
 
 const app = express();
 
-const allowedOrigins = [
-  process.env.FRONTEND_URL || "http://localhost:3000",
-  process.env.CLIENT_URL || "http://localhost:3000",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-];
+const corsOptions = {
+  origin: [
+    "https://pizzahub-frontend-tau.vercel.app",
+    "http://localhost:3000",
+  ],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
 
-app.use(
-  cors({
-    origin: (origin, cb) => {
-      if (!origin || allowedOrigins.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)) {
-        cb(null, true);
-      } else {
-        cb(new Error("Origin not allowed by CORS"));
-      }
-    },
-    credentials: true,
-  })
-);
+app.use(cors(corsOptions));
+
 
 let auth = null;
 
