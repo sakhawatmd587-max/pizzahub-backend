@@ -3,29 +3,45 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins/jwt";
 import { getClientInstance } from "./db.js";
 import { ALLOWED_SIGNUP_ROLES } from "../utils/authUser.js";
-
-// JWT issuer/audience: the public base URL of this API. The Better Auth
-// JWT plugin signs with these values; middleware/verifyToken.js checks
-// them, so both sides must derive them identically from the env.
-const baseURL =
-  process.env.BETTER_AUTH_URL || `http://localhost:${process.env.PORT || 5000}`;
+import { getApiBaseUrl, getTrustedOrigins } from "./urls.js";
 
 const sanitizeRole = (value) =>
   ALLOWED_SIGNUP_ROLES.includes(value) ? value : "user";
 
 // Better Auth runs on this Express server (not Next.js). The same MongoDB
 // database/connection is shared with the rest of the API.
-const createAuth = (db) =>
-  betterAuth({
+const createAuth = (db) => {
+  // JWT issuer/audience: the public base URL of this API. The Better Auth
+  // JWT plugin signs with these values; middleware/verifyToken.js checks
+  // them via the same getApiBaseUrl() helper, so both sides always agree.
+  // baseURL also determines the Google OAuth redirect URI
+  // (<baseURL>/api/auth/callback/google).
+  const baseURL = getApiBaseUrl();
+  const isHttps = baseURL.startsWith("https://");
+  return betterAuth({
     appName: "Chotpoti & Fuska Marketplace",
-    baseURL: process.env.BETTER_AUTH_URL,
+    baseURL,
+    secret: process.env.BETTER_AUTH_SECRET,
+    // The Next.js frontend and Express API are deployed on different
+    // origins (separate *.vercel.app hostnames). Session cookies are sent
+    // cross-site with fetch(credentials: "include"), so in production they
+    // must be SameSite=None; Secure. Locally (http://localhost:3000 ->
+    // http://localhost:5000) the sites are same-site and Lax is used.
+    advanced: {
+      useSecureCookies: isHttps,
+      defaultCookieAttributes: {
+        httpOnly: true,
+        secure: isHttps,
+        sameSite: isHttps ? "none" : "lax",
+        path: "/",
+      },
+    },
     account: {
       accountLinking: {
         enabled: true,
         trustedProviders: ["google"],
       },
     },
-    secret: process.env.BETTER_AUTH_SECRET,
     // JWT generation for authenticated users: signed-in users can fetch a
     // short-lived (15m) EdDSA JWT from GET /api/auth/token and call the
     // APIs with `Authorization: Bearer <token>` (verified in
@@ -44,10 +60,10 @@ const createAuth = (db) =>
       client: getClientInstance(),
       transaction: false,
     }),
-    trustedOrigins: [
-     "https://pizzahub-frontend-tau.vercel.app",
-      "http://localhost:3000",
-    ],
+    // Frontend origin(s) allowed to start/complete auth requests. Derived
+    // from FRONTEND_URL / CLIENT_URL plus the production frontend origin
+    // (and localhost only outside Vercel) — see config/urls.js.
+    trustedOrigins: getTrustedOrigins(),
     emailAndPassword: {
       enabled: true,
     },
@@ -147,5 +163,6 @@ const createAuth = (db) =>
       },
     },
   });
+};
 
 export default createAuth;

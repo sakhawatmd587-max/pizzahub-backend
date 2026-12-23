@@ -6,6 +6,8 @@ import { toNodeHandler } from "better-auth/node";
 
 import { connectDB, getDB } from "./config/db.js";
 import createAuth from "./config/auth.js";
+import { getTrustedOrigins } from "./config/urls.js";
+import { ensureAdmin } from "./utils/adminBootstrap.js";
 import { authenticate } from "./middleware/authenticate.js";
 import { setAuthInstance } from "./middleware/authInstance.js";
 import authorizeRoles from "./middleware/authorizeRoles.js";
@@ -21,14 +23,19 @@ import { handleStripeWebhook } from "./controllers/stripeController.js";
 
 const app = express();
 
+// Behind Vercel / reverse proxies so req.ip (upload rate limiting) is the
+// real client address rather than the proxy's.
+app.set("trust proxy", 1);
+
+// Credentialed CORS for the Next.js frontend. Same origin list as Better
+// Auth trustedOrigins (FRONTEND_URL/CLIENT_URL + production frontend,
+// localhost only outside Vercel) — see config/urls.js.
 const corsOptions = {
-  origin: [
-    "https://pizzahub-frontend-tau.vercel.app",
-    "http://localhost:3000",
-  ],
+  origin: getTrustedOrigins(),
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
+  exposedHeaders: ["set-auth-jwt"],
 };
 
 app.use(cors(corsOptions));
@@ -107,6 +114,13 @@ const startServer = async () => {
     const db = await connectDB();
     auth = createAuth(db);
     setAuthInstance(auth);
+    // Admin bootstrap from server-only env (ADMIN_EMAIL + ADMIN_PASSWORD).
+    // Skipped silently when the variables are not configured.
+    try {
+      await ensureAdmin(auth);
+    } catch (error) {
+      console.error("Admin bootstrap failed:", error?.message || error);
+    }
     await ensureIndexes();
 
     app.listen(PORT, () => {

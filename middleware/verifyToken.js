@@ -1,6 +1,7 @@
 import { createLocalJWKSet, jwtVerify } from "jose";
 import { getAuthInstance } from "./authInstance.js";
 import { findAuthUserById, isPremiumActive, normalizeRole } from "../utils/authUser.js";
+import { getApiBaseUrl } from "../config/urls.js";
 
 // Secure JWT verification compatible with this project's Better Auth
 // configuration: tokens are minted by the Better Auth JWT plugin
@@ -19,10 +20,10 @@ const authError = (status, message) => {
   return err;
 };
 
+// Must match config/auth.js jwt({ issuer, audience }) exactly — both use
+// the same deployment-aware helper so production/localhost URLs cannot drift.
 const expectedIssuerAudience = () => {
-  const value = (
-    process.env.BETTER_AUTH_URL || `http://localhost:${process.env.PORT || 5000}`
-  ).replace(/\/$/, "");
+  const value = getApiBaseUrl();
   return { issuer: value, audience: value };
 };
 

@@ -11,11 +11,13 @@ const getCollections = () => {
     orders: db.collection("orders"),
     payments: db.collection("payments"),
     transactions: db.collection("transactions"),
-    // Better Auth's Mongo adapter stores users in the `user` collection.
+    // Better Auth's Mongo adapter stores users in the `user` collection and
+    // credential/OAuth logins in `account`.
     // `users` is kept as an alias pointing at the same collection so app
     // code never creates a second, divergent user collection.
     authUsers: db.collection("user"),
     users: db.collection("user"),
+    authAccounts: db.collection("account"),
   };
 };
 

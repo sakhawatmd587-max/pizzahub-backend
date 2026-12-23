@@ -1,13 +1,13 @@
 import { getCollections } from "../utils/collections.js";
 import { getStripe, getStripePriceId, getWebhookSecret } from "../utils/stripe.js";
 import { findAuthUserById, isPremiumActive, userIdQuery } from "../utils/authUser.js";
+import { getFrontendUrl } from "../config/urls.js";
 
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 const ok = (res, status, data, extra = {}) =>
   res.status(status).json({ success: true, data, ...extra });
 
-const frontendUrl = () =>
-  (process.env.FRONTEND_URL || process.env.CLIENT_URL || "http://localhost:3000").replace(/\/$/, "");
+const frontendUrl = () => getFrontendUrl();
 
 const updateUserFields = async (userId, fields) => {
   const { authUsers } = getCollections();

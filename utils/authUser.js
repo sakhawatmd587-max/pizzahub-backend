@@ -23,6 +23,20 @@ export const findAuthUserById = async (id) => {
 
 export const normalizeRole = (role) => (ROLES.includes(role) ? role : "user");
 
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Case-insensitive lookup by email (Better Auth stores emails lower-cased). */
+export const findAuthUserByEmail = async (email) => {
+  const normalized = String(email || "").trim().toLowerCase();
+  if (!normalized) return null;
+  const { authUsers } = getCollections();
+  const exact = await authUsers.findOne({ email: normalized });
+  if (exact) return exact;
+  return authUsers.findOne({
+    email: { $regex: `^${escapeRegExp(normalized)}$`, $options: "i" },
+  });
+};
+
 /**
  * Effective Premium status: the stored flag AND not expired.
  * Subscription webhooks maintain `premiumExpiresAt` (Stripe
