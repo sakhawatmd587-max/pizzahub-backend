@@ -18,7 +18,7 @@ const sanitizeRole = (value) =>
 const createAuth = (db) =>
   betterAuth({
     appName: "Chotpoti & Fuska Marketplace",
-    baseURL,
+    baseURL: process.env.BETTER_AUTH_URL,
     account: {
       accountLinking: {
         enabled: true,
@@ -45,8 +45,7 @@ const createAuth = (db) =>
       transaction: false,
     }),
     trustedOrigins: [
-      process.env.FRONTEND_URL || "http://localhost:3000",
-      process.env.CLIENT_URL || "http://localhost:3000",
+     "https://pizzahub-frontend-tau.vercel.app",
       "http://localhost:3000",
     ],
     emailAndPassword: {
